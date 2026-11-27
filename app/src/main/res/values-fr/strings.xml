@@ -25,11 +25,11 @@
     <string name="close_all">Tout fermer</string>
     <string name="cookies">Cookies</string>
     <string name="cookies_empty">Aucun cookie pour ce site</string>
-    <string name="cookies_explained">Ce sont vos cookies dans ce navigateur, pour le site affiché. Qui les a peut être connecté à votre place : partagez-les avec prudence.</string>
+    <string name="cookies_explained">Ce sont vos cookies dans ce navigateur, pour le site affiché. Qui les a peut être connecté à votre place : partagez-les avec prudence. L\'import accepte une header string (name=value; …), un fichier cookies.txt ou du JSON (Noor, Cookie-Editor), remplace les cookies du site par ceux-ci, et met chacun sur tout le domaine du site, comme le site garde les siens.</string>
     <string name="cookies_export">Exporter (header string)</string>
     <string name="cookies_import">Importer</string>
     <string name="cookies_imported" formatted="true">%1$d cookies importés</string>
-    <string name="cookies_none_found">Aucune paire name=value trouvée</string>
+    <string name="cookies_none_found">Aucun cookie trouvé : collez des paires name=value, un fichier cookies.txt ou du JSON</string>
     <string name="cookies_open_site">Ouvrez d\'abord un site : ses cookies s\'affichent ici.</string>
     <string name="copied">Copié</string>
     <string name="copy">Copier</string>
@@ -38,6 +38,8 @@
     <string name="delete_all_profiles">Supprimer tous les profils</string>
     <string name="delete_profile">Supprimer le profil</string>
     <string name="delete_profile_explained">Ses cookies, données des sites, historique, onglets et empreintes sont supprimés. Le premier profil est gardé.</string>
+    <string name="delete_site_cookies">Supprimer les cookies du site</string>
+    <string name="delete_site_cookies_explained">Le site oublie ce profil : vous devrez peut-être vous y reconnecter.</string>
     <string name="desktop_site">Version ordinateur</string>
     <string name="done">OK</string>
     <string name="download_again">Stockage autorisé : relancez le téléchargement</string>
@@ -122,6 +124,7 @@
     <string name="shields_explained">Désactivés, ce site voit le téléphone tel quel : pas de blocage des traqueurs, de HTTPS ni de protection d\'empreinte ici.</string>
     <string name="shields_for_site">Boucliers pour ce site</string>
     <string name="shields_up_again">Réactiver</string>
+    <string name="site_cookies_deleted">Les cookies du site sont supprimés</string>
     <string name="stop">Arrêter</string>
     <string name="tabs_count" formatted="true">Onglets (%1$d)</string>
     <string name="text_size">Taille du texte</string>

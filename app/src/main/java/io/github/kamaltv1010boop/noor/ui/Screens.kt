@@ -408,8 +408,11 @@ private fun versionName(context: android.content.Context): String = try {
 // MARK: - Cookies
 
 /// The cookies of the site shown, as a header string (name=value; …) to
-/// copy, share or save, and the same to bring in, typed, pasted or from a
-/// file; the page loads again with them, like Cookie-Editor.
+/// copy, share or save, and cookies to bring in, typed, pasted or from a
+/// file (a header string, cookies.txt or JSON: see CookieImport); the page
+/// loads again with them, like Cookie-Editor. The site's cookies can be
+/// deleted too, which also gets a site out of a redirect loop that cookies
+/// of the same name on two domains sent it into.
 @Composable
 fun CookiesScreen(model: BrowserModel) {
     val context = LocalContext.current
@@ -419,19 +422,60 @@ fun CookiesScreen(model: BrowserModel) {
     val manager = remember(tab) { tab?.let { model.cookieManager(it.webViewProfile) } }
     var cookies by remember(url) { mutableStateOf(url?.let { manager?.getCookie(it) } ?: "") }
     var input by remember { mutableStateOf("") }
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    /// Makes `writes` one after another, each once the one before is done
+    /// (a refused one tries its fallback), then calls `done` with how many
+    /// cookies were set.
+    fun runWrites(writes: List<CookieImport.Write>, done: (Int) -> Unit) {
+        val cookieManager = manager ?: return
+        var set = 0
+        fun step(index: Int) {
+            if (index >= writes.size) {
+                cookieManager.flush()
+                done(set)
+                return
+            }
+            val write = writes[index]
+            cookieManager.setCookie(write.url, write.value) { ok ->
+                val fallback = write.fallback
+                if (ok != true && fallback != null) {
+                    cookieManager.setCookie(fallback.url, fallback.value) { again ->
+                        if (again == true && fallback.counts) set++
+                        step(index + 1)
+                    }
+                } else {
+                    if (ok == true && write.counts) set++
+                    step(index + 1)
+                }
+            }
+        }
+        step(0)
+    }
 
     fun importCookies(text: String) {
         val target = url ?: return
-        val pairs = text.split(';', '\n').map { it.trim() }.filter { it.contains('=') && !it.startsWith("#") }
-        if (pairs.isEmpty() || manager == null) {
+        val now = System.currentTimeMillis() / 1000
+        val found = CookieImport.parse(text, now)
+        if (found.isEmpty() || manager == null) {
             model.toast(context.getString(R.string.cookies_none_found))
             return
         }
-        for (pair in pairs) manager.setCookie(target, "$pair; Path=/")
-        manager.flush()
-        cookies = manager.getCookie(target) ?: ""
-        model.toast(context.getString(R.string.cookies_imported, pairs.size))
-        tab?.reload()
+        runWrites(CookieImport.importWrites(found, target, manager.getCookie(target), now)) { set ->
+            cookies = manager.getCookie(target) ?: ""
+            model.toast(context.getString(R.string.cookies_imported, set))
+            tab?.reload()
+        }
+    }
+
+    fun deleteSiteCookies() {
+        val target = url ?: return
+        val cookieManager = manager ?: return
+        runWrites(CookieImport.removals(CookieImport.namesIn(cookieManager.getCookie(target)), target)) {
+            cookies = cookieManager.getCookie(target) ?: ""
+            model.toast(context.getString(R.string.site_cookies_deleted))
+            tab?.reload()
+        }
     }
 
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
@@ -473,13 +517,16 @@ fun CookiesScreen(model: BrowserModel) {
                     OutlinedButton(onClick = { model.activity.share(cookies) }, enabled = cookies.isNotEmpty()) { Text(stringResource(R.string.share)) }
                     OutlinedButton(onClick = { save.launch("cookies-${Urls.site(url)}.txt") }, enabled = cookies.isNotEmpty()) { Text(stringResource(R.string.save)) }
                 }
+                TextButton(onClick = { confirmDelete = true }, enabled = cookies.isNotEmpty()) {
+                    Text(stringResource(R.string.delete_site_cookies), color = MaterialTheme.colorScheme.error)
+                }
                 Spacer(Modifier.height(24.dp))
                 Text(stringResource(R.string.cookies_import), style = MaterialTheme.typography.titleSmall, color = NoorColors.violet)
                 OutlinedTextField(
                     value = input,
                     onValueChange = { input = it },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    placeholder = { Text("name=value; name2=value2") },
+                    placeholder = { Text("name=value; name2=value2 · cookies.txt · JSON") },
                     minLines = 3,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -490,5 +537,19 @@ fun CookiesScreen(model: BrowserModel) {
                 Text(stringResource(R.string.cookies_explained), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+    }
+    if (confirmDelete) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.delete_site_cookies)) },
+            text = { Text(stringResource(R.string.delete_site_cookies_explained)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    deleteSiteCookies()
+                }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 }
