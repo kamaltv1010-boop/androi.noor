@@ -70,6 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.kamaltv1010boop.noor.BrowserModel
+import io.github.kamaltv1010boop.noor.CookieImport
 import io.github.kamaltv1010boop.noor.Features
 import io.github.kamaltv1010boop.noor.Fingerprint
 import io.github.kamaltv1010boop.noor.Overlay
